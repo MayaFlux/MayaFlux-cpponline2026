@@ -2,7 +2,7 @@
 
 **CppOnline 2026 Talk** by Ranjith Hegde
 
-**Live slides**: https://mayaflux.github.io/mayaflux-cponline-2026/
+**Live slides**: https://mayaflux.github.io/MayaFlux-cpponline2026/
 
 **Full codebase**: https://github.com/MayaFlux/MayaFlux
 
