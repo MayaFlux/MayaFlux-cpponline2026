@@ -223,6 +223,21 @@
         font-style: italic;
         margin: 1.2em 0;
       }
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
     </style>
   </head>
   <body>
@@ -585,7 +600,7 @@
         Node graph = commercial eurorack, 1:1.<br>
         No new computational possibilities.<br>
         Digital mimicry of old hardware.<br>
-        Not a DSP system—just a consumer hardware metaphor with a C++ wrapper.
+        Not a DSP system; a consumer hardware metaphor with a C++ wrapper.
         </p>
         <p>
         Imagine if Unreal’s camera or lighting systems:<br>
@@ -1437,24 +1452,33 @@ proc-&gt;<span class="fn">bind_node</span>(<span class="str">"radial"</span>, en
     <!-- SLIDE 35 — Demo / Closing -->
     <!-- ============================================================ -->
     <div class="slide" data-num="40" id="s40">
-      <p><em>[Prerecorded video or live demo]</em></p>
-      <p>
-        Modal bell synthesizing audio. Point cloud rendering geometry.
-        Stochastic pattern scheduling rhythm. Fragment shader distorting a
-        texture.
-      </p>
-      <p>
-        All four simultaneous. The bell's envelope feeds a push constant in the
-        shader, i.e no bridging code. A logic node triggers a coroutine that adds
-        geometry. The coroutine is SAMPLE_ACCURATE but geometry propagates at
-        FRAME_ACCURATE.
-      </p>
-      <p class="punch">
-        Four domains. Four clocks. Four threads. One architecture.
-      </p>
-      <p class="dim">
-        The luthier's constraints do not cascade into the player's hands.
-      </p>
+        <div class="video-container">
+        <iframe 
+            src="https://www.youtube.com/embed/CZJ37WtT68U" 
+            title="MayaFlux Quick Demi: Descriptor upload CPU to GPU" 
+            frameborder="0" 
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            referrerpolicy="strict-origin-when-cross-origin" 
+            allowfullscreen>
+        </iframe>
+        </div>
+        <p>
+            Live camera feed from /dev/video0. Three physical modeling networks — 
+            ResonatorNetwork (vowel/formant voice modelling), Waveguide string, 
+            and Modal inharmonic — running at audio rate and mutually exciting each other.
+        </p>
+        <p>
+            All three drive the fragment shader directly through GPU storage buffers 
+            and push constants. The camera texture is being “messed up” in real time 
+            by audio-rate physical models with zero bridging code. Graphics-rate 
+            exciters and keyboard/mouse input switch the exciters instantly.
+        </p>
+        <p class="punch">
+            Multiple domains. Multiple clocks. Multiple threads. One architecture.
+        </p>
+        <p class="dim">
+            The luthier’s constraints do not cascade into the player’s hands.
+        </p>
     </div>
 
     <div class="nav">
