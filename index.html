@@ -1,0 +1,1507 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multi-Domain Real-Time Coordination in C++20</title>
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --surface: #111118;
+        --text: #e0e0e8;
+        --dim: #7a7a90;
+        --accent: #7b68ee;
+        --accent2: #4ecdc4;
+        --code-bg: #0d0d16;
+        --code-border: #1e1e2e;
+        --kw: #c792ea;
+        --fn: #82aaff;
+        --str: #c3e88d;
+        --num: #f78c6c;
+        --type: #ffcb6b;
+        --comment: #546e7a;
+        --op: #89ddff;
+        --prep: #c792ea;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        line-height: 1.7;
+        overflow-x: hidden;
+      }
+      .slide {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 8vh 12vw;
+        position: relative;
+        scroll-snap-align: start;
+        font-size: clamp(1rem, 1.5vw, 1.25rem);
+      }
+      .slide::after {
+        content: attr(data-num);
+        position: absolute;
+        bottom: 2vh;
+        right: 3vw;
+        color: var(--dim);
+        font-size: 0.8rem;
+        opacity: 0.5;
+      }
+      h1 {
+        font-size: clamp(2rem, 4vw, 3.2rem);
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.8em;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: clamp(1.1rem, 2vw, 1.5rem);
+        font-weight: 600;
+        color: var(--accent2);
+        margin-bottom: 1.2em;
+      }
+      p,
+      li {
+        font-size: clamp(1rem, 1.6vw, 1.25rem);
+        margin-bottom: 1.4em;
+        max-width: 52em;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      .accent {
+        color: var(--accent);
+      }
+      .accent2 {
+        color: var(--accent2);
+      }
+      strong {
+        color: #fff;
+        font-weight: 600;
+      }
+      em {
+        color: var(--dim);
+        font-style: italic;
+      }
+        ul {
+            padding-left: 40px;
+            list-style: disc inside;
+        }
+      .punch {
+        font-size: clamp(1.4rem, 2vw, 2rem);
+        font-weight: 600;
+        color: #fff;
+        max-width: 36em;
+        margin-bottom: 1.4em;
+      }
+      .punch.gradient {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      pre {
+        background: var(--code-bg);
+        border: 1px solid var(--code-border);
+        border-radius: 6px;
+        padding: 1.2em 1.5em;
+        overflow-x: auto;
+        margin: 1.2em 0;
+        font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+        line-height: 1.7;
+        max-width: 64em;
+      }
+      code {
+        font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      }
+      .kw {
+        color: var(--kw);
+      }
+      .fn {
+        color: var(--fn);
+      }
+      .str {
+        color: var(--str);
+      }
+      .num {
+        color: var(--num);
+      }
+      .ty {
+        color: var(--type);
+      }
+      .cm {
+        color: var(--comment);
+        font-style: italic;
+      }
+      .op {
+        color: var(--op);
+      }
+      .pp {
+        color: var(--prep);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2em;
+        margin: 1em 0;
+      }
+      .cols pre {
+        margin: 0;
+      }
+      .col-label {
+        font-size: 0.85rem;
+        color: var(--accent2);
+        margin-bottom: 0.4em;
+        font-weight: 600;
+      }
+      .nav {
+        position: fixed;
+        bottom: 2vh;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.5em;
+        z-index: 100;
+        opacity: 0.4;
+        transition: opacity 0.3s;
+      }
+      .nav:hover {
+        opacity: 1;
+      }
+      .nav button {
+        background: var(--surface);
+        border: 1px solid var(--code-border);
+        color: var(--dim);
+        padding: 0.4em 1em;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-family: inherit;
+      }
+      .nav button:hover {
+        color: var(--text);
+        border-color: var(--accent);
+      }
+      .nav span {
+        color: var(--dim);
+        font-size: 0.8rem;
+        line-height: 2;
+      }
+      .section-break {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        scroll-snap-align: start;
+      }
+      .section-break h1 {
+        text-align: center;
+      }
+      .spoken {
+        border-left: 2px solid var(--accent);
+        padding-left: 1.2em;
+        color: var(--dim);
+        font-style: italic;
+        margin: 1.2em 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============================================================ -->
+    <!-- SLIDE 1 — Title -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="1" id="s1">
+      <h1>Multi-Domain Real-Time Coordination in C++20</h1>
+      <p>Ranjith Hegde</p>
+      <p class="dim">mayaflux.org &nbsp;·&nbsp; github.com/MayaFlux/MayaFlux</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 2 — The Problem Statement -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="2" id="s2">
+      <h2>The problem</h2>
+      <p>
+        Real-time multimedia systems do not run in a single loop. They run
+        several incompatible ones at once.
+      </p>
+      <p>
+<ul>
+    <li>Audio callbacks at 48kHz with hard real-time deadlines.</li>
+    <li>Graphics render loops at 60–144 FPS with soft frame pacing.</li>
+    <li>Asynchronous input from MIDI, HID, OSC devices with backend-defined threading.</li>
+    <li>User-defined coroutines that may demand either sample accuracy or frame-rate granularity depending on intent.</li>
+</ul>
+      </p>
+      <p class="punch">
+        These contexts cannot be collapsed into a single abstraction without
+        erasing the constraints that make them correct.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 3 — The Deeper Problem -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="3" id="s3">
+      <p>But these contexts need to cooperate.</p>
+        <ul>
+            <li>Audio-rate data feeds GPU shaders.</li>
+            <li>Input events trigger coroutines.</li>
+            <li>A coroutine scheduled at sample rate drives a computation consumed at frame rate.</li>
+        </ul>
+      <p>
+        When independent execution contexts must share data and coordinate
+                timing without violating each other's safety constraints:
+                <b>the architectural problem is not scheduling.</b>
+      </p>
+      <p class="punch">It is coexistence.</p>
+      <p>
+        How do independent real-time execution contexts coexist without
+        collapsing into a single abstraction?
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 4 — What Coexistence Requires -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="4" id="s4">
+      <h2>What coexistence requires</h2>
+      <p>
+        Independent execution loops operating concurrently, each with its own
+        thread and clock.
+      </p>
+      <p>
+        Lock-free coordination, because some contexts cannot block or yield.
+      </p>
+      <p>
+        Temporal intent that survives movement across threads and rate domains.
+      </p>
+      <p>
+        Compile-time data unification, so computation does not fragment into
+        domain-specific representations at every boundary.
+      </p>
+      <p class="dim">
+        This is not an isolated problem to any single domain. Game engines
+        coordinate rendering, physics, and input at mismatched rates. Robotics
+        systems coordinate sensors, actuators, and planners. Any real-time C++
+        system with heterogeneous execution models faces the same architectural
+        tension.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 5 — Background -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="5" id="s5">
+      <h2>The journey</h2>
+
+      <p>Not from a conventional technical background. No CS degree.</p>
+      <p>
+        Interdisciplinary performance practice across sound, movement, image,
+        space. Not "providing music" but building real-time conversations across
+                domains where negotiation of tension, form, and power <i>is</i> the work.
+      </p>
+      <p>
+        Research thesis (Institute of Sonology, The Hague): gesture tracking
+        and tendency systems.
+      </p>
+      <p>
+        Audio developer, Metro: Awakening (VR, Unreal Engine 5) shipped
+        production audio, hit MetaSounds' walls from the inside.
+      </p>
+      <p>
+        Faculty at Srishti Manipal: creative computing, sociopolitics of sound,
+        shader programming.
+      </p>
+      <div class="spoken">
+        "I trained as a classical violinist. That's not architecturally
+                relevant, but it's where the research started: understanding the limits
+        of inherited dogmas in established traditions."
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 6 — Sculpting Noise -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="6" id="s6">
+      <h2>Sculpting Noise</h2>
+      <p>
+        A university-level course I designed and taught at Srishti Manipal.
+        Systems theory.
+      </p>
+      <p>
+        <ul>
+            <li>Understanding and appreciating indeterminacy all around us.</li>
+            <li>Acknowledging the quality of asynchronous components within all systems.</li>
+            <li>How we fail when we pretend that things are or need to be linear.</li>
+            <li>How we disqualify non-linear interactions with a system instead of celebrating and working with them.</li>
+        </ul>
+      </p>
+      <p>
+        A large component was about logical fallacies. The fallacy that
+        synchronous behavior is the default. The fallacy that determinism equals
+        correctness. The fallacy that if you cannot predict the output, the
+        system is broken.
+      </p>
+      <p class="punch">
+        This is exactly the framing for multi-domain real-time systems.
+      </p>
+      <p class="dim">
+        Independent execution contexts are asynchronous by nature. Forcing them
+        into a single linear model is not engineering. It is a logical fallacy
+        dressed as architecture.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 7 — The Interdisciplinary Method -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="7" id="s7">
+      <h2>The interdisciplinary method</h2>
+      <p>
+                The interdisciplinary method <i>is</i> the coexistence problem in physical
+        form.
+      </p>
+      <p>
+        <ul>
+            <li>Not linking a library and making calls via its provided API.</li>
+            <li>Inheriting from each other's classes.</li>
+            <li>Creating overloads to put my things into their structures and providing the same hooks for them to do the same.</li>
+            <li>Type erasure to morph what someone gives me into my domain and vice versa.</li>
+            <li>Breaking things apart.</li>
+            <li>Threading them out.</li>
+        </ul>
+      </p>
+      <p>
+        I make a sound. A dancer responds. I respond to their movement. We
+        negotiate space, tension, form, power. Not through an API. Through
+        inheritance and overriding.
+      </p>
+      <p class="dim">
+        This is where the architectural intuition comes from. Independent
+        agents, independent clocks, independent vocabularies, cooperating
+        without surrendering autonomy. The rest of the talk is what that looks
+        like in C++20.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 8 — The Journey -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="8" id="s8">
+            <h2>From acoustic -> Analog -> Digital</h2>
+    <p>
+        Analog synthesis : evolution from acoustic constraints. <br>
+        A voltage has control. An op-amp has limits. A resistor has tolerances.
+        Negotiating those constraints leads to interesting results: the same
+        way negotiating wood does.
+    </p>
+    <p>
+        commercial mimics of acoustic domains (electric keyboard and 
+                guitars are ubiquitous examples)<br>
+        But, the real innovation: new possibilities of the medium.
+         New sounds, new techniques, new imaginations unrelated to the acoustic domain.
+    </p>
+
+    <p class="punch">Then computing. And here the journey broke.</p>
+    <p>
+        Not an evolution from analog constraints the way analog
+        from acoustic constraints. <br>
+        Instead: an expensive and painstaking recreation of analog constraints. <br>
+        Virtual knobs. Virtual cables. Virtual eurorack.
+        Virtual LFOs (artificial separation that made sense in analog, but pointless in digital)
+    </p>
+    <p class="punch">
+        Not exploration of the new wild digital paradigm. Recreation of the old
+        familiar analog one.
+    </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 9 — Materiality -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="9" id="s9">
+      <h2>The Material Agency</h2>
+    <p>
+        Negotiating with the materiality of wood is what allows a player to
+        work around the limits of physicality. That negotiation yields endless
+        variation because the constraints are real, universal, physical. The
+        same is true of analog: the op-amp's limits, the resistor's tolerances,
+        the noise floor, negotiating those constraints is where expression lives.
+    </p>
+    <p>
+        A generation of GUI patchers stripped that negotiation away entirely.
+        You are not negotiating the materiality of the circuit or the logic.
+        You are not working around real constraints. You are adjusting parameter
+        numbers on someone else's abstraction.
+    </p>
+    <p class="punch">
+        The agency that made acoustic and analog constraints generative is
+        absent. There is nothing to negotiate with.
+    </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 10 — Constraint Cascade -->
+    <!-- ============================================================ -->
+
+    <div class="slide" data-num="10" id="s10">
+      <h2>Cascading Constrains: The Luthier Principle</h2>
+    <p>
+        A violin is made of wood. Wood is real. It has grain, density,
+        resonance, humidity response.
+
+        For centuries, luthiers have worked to ensure their constraints do not
+        cascade into the player's constraints. The gum they use, the veneer
+        they need.
+        </br>
+        these should not limit the dimensions of play. The
+        luthier's job is to absorb their own material limitations so the player
+        never encounters them.
+    </p>
+    <p class="punch">This is exactly what computing does not do.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 8 — Why What We Have is Lacking -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="11" id="s11">
+      <p class="punch">
+        The large majority of limitations in computing are not universal truths.
+        They are decisions one of us made yesterday afternoon.
+      </p>
+      <p>
+        <ul>
+          <li>We need ~24+ frames per second to perceive continuous motion. </li>
+          <li>The GPU and display <b> need to</b> collaborate to facilitate that.</li> These are real
+        constraints, like the density of spruce.
+        </ul>
+      </p>
+      <p>
+        But it is a fundamental misconception to say the user <b>has to provide instructions at that rate.</b> 
+        That is cascading the domain limitation into user space.
+      </p>
+      <p>
+        The draw() loop. The audio callback. The update() tick. Not
+        computational necessities. 
+        </br>
+        One person's decision about how to expose
+        hardware timing to the user. 
+        </br>
+        Every framework that adopts them passes
+        that decision forward as though it were a law of physics.
+      </p>
+      <p class="punch gradient">The compiler does not care.</p>
+      <p>
+        A number is a number. Whether it becomes a sample in a DAC buffer or a
+        pixel in a framebuffer or a push constant in a compute shader - 
+        routing decision made at the last possible moment. Not an architectural
+        category imposed at the first.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 9 — The Tools We Inherited -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="12" id="s12">
+      <h2>The tools we inherited</h2>
+      <p>
+        <strong>Pure Data / Miller Puckett:</strong> the scheduler problem
+        stated clearly, forty years ago. The hardware it ran on is a museum
+        piece. The problem it solved is not.
+      </p>
+      <p>
+        <strong>Processing / OpenGL:</strong> the draw-update loop as organizing
+        principle. Opened computing to artists. Genuinely. The loop is the
+        ceiling.
+      </p>
+      <p>
+        <strong>Max/MSP:</strong> gen~ is brilliant. gen~ is also fighting its
+        own environment. The patcher feels infinite. The ontological ceiling is
+        real and invisible.
+      </p>
+        <p>
+        <strong>TouchDesigner:</strong><br>
+        <b>Unprecedented interop between processing models</b>.<br>
+        Also: <br>
+        Access as agency.<br>
+        Complexity sanitized.<br>
+        Parameterize pre-made decisions.<br>
+        Carefully bounded environment.<br>
+        Architecture remains a black box.<br>
+        Flexibility means adjusting parameters, not reshaping the system.
+        </p>
+        <p>
+        <strong>MetaSounds / UE5:</strong><br>
+        AAA budget.<br>
+        <b>A real attempt at integrated (sans middleware) development</b>.<br>
+        Also: <br>
+        Node graph = commercial eurorack, 1:1.<br>
+        No new computational possibilities.<br>
+        Digital mimicry of old hardware.<br>
+        Not a DSP system—just a consumer hardware metaphor with a C++ wrapper.
+        </p>
+        <p>
+        Imagine if Unreal’s camera or lighting systems:<br>
+        Enforced vintage film camera constraints.<br>
+        Baked commercial hardware limits into their classes.<br>
+        Instead of exposing the full potential of computation.
+        </p>
+      <p class="dim">
+        The pattern across all of them: the analog metaphor, dressed differently
+        each decade. At no point was this inevitable. These were choices.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 10 — The Camera/Microphone Fallacy -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="13" id="s13">
+      <p>
+        The camera and the microphone having different clocks is a 1930s
+        synchronization problem. Solved with 1930s hardware constraints.
+      </p>
+      <p>
+        We are not in 1930. We have processors. 
+        The computer knows nothing of biological or mechanical limits;
+        those are imposed by our interfaces, not by the machine.
+      </p>
+      <p>
+        Separating audio and video pipelines at the architecture level is not
+        physics. It is inertia. Separating them for hardware capture is real.
+        Separating them as fundamental computational categories is not.
+      </p>
+      <p class="punch">
+        The unification is not a feature. It is the correction of a category
+        error.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 11 — So I Started Writing -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="14" id="s14">
+      <p class="punch">So I started writing.</p>
+      <p>
+        MayaFlux is fifteen years of the same question, finally with the right
+        language to build the answer.
+      </p>
+      <p>
+        <b>C++20</b>: coroutines, atomic_ref, concepts, structured bindings, ranges.
+        For the first time, the language was expressive enough to match the idea
+        without fighting it.
+      </p>
+      <p>Not an audio library with visual injection.</p>
+      <p>
+        Infrastructure-level creative computing where audio, visual, and control
+        data are unified numerical streams. 
+        <ul>
+        <li>Processed by the same node architecture. </li>
+        <li>Coordinated by the same coroutine scheduler. </li>
+        <li>Sharing state through the same lock-free mechanisms.</li>
+        </ul>
+      </p>
+      <p class="punch">
+        The existence proof that domain separation is a choice, not a
+        constraint.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SECTION BREAK — Architecture -->
+    <!-- ============================================================ -->
+    <div class="section-break" data-num="15" id="s15">
+      <h1>Architecture</h1>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 13 — Four Execution Contexts -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="16" id="s16">
+      <h2>Four independent execution contexts. None owns the scheduling.</h2>
+      <p>
+        <strong>Audio:</strong> RtAudio callback, hardware-driven, ~21μs per
+        sample at 48kHz.
+      </p>
+      <p>
+        <strong>Graphics:</strong> Vulkan 1.3 dynamic rendering, manual frame
+        submission.
+      </p>
+      <p>
+        <strong>Input:</strong> backend-dependent : GLFW polling, HID interrupt,
+        MIDI callback.
+      </p>
+      <p>
+        <strong>User code:</strong> C++20 coroutines, schedulable from any of
+        the above.
+      </p>
+      <p class="dim">
+        Each has its own thread. Each has its own clock. They share data but not
+        control flow.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 14 — Audio + Graphics Side by Side -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="17" id="s17">
+      <div class="cols">
+        <div>
+          <div class="col-label">AudioSubsystem::process_output</div>
+          <pre><code><span class="cm">// Called by RtAudio hardware interrupt</span>
+<span class="fn">m_callback_active</span>.<span class="fn">fetch_add</span>(<span class="num">1</span>, <span class="ty">std::memory_order_acquire</span>);
+
+<span class="fn">m_handle</span>-&gt;<span class="fn">tasks</span>.<span class="fn">process_buffer_cycle</span>();
+<span class="kw">for</span> (<span class="ty">uint32_t</span> ch = <span class="num">0</span>; ch &lt; num_channels; ch++) {
+    <span class="fn">m_handle</span>-&gt;<span class="fn">buffers</span>.<span class="fn">process_channel</span>(ch, num_frames);
+    network_out[ch] =
+        <span class="fn">m_handle</span>-&gt;<span class="fn">nodes</span>.<span class="fn">process_audio_networks</span>(num_frames, ch);
+}
+<span class="kw">for</span> (<span class="ty">size_t</span> i = <span class="num">0</span>; i &lt; num_frames; ++i) {
+    <span class="fn">m_handle</span>-&gt;<span class="fn">tasks</span>.<span class="fn">process</span>(<span class="num">1</span>);
+    <span class="kw">for</span> (<span class="ty">size_t</span> j = <span class="num">0</span>; j &lt; num_channels; ++j) {
+        <span class="ty">double</span> s = <span class="fn">m_handle</span>-&gt;<span class="fn">nodes</span>.<span class="fn">process_sample</span>(j)
+                 + buffer_sample;
+        output_span[i * num_channels + j] =
+            <span class="fn">std::clamp</span>(s, <span class="num">-1.</span>, <span class="num">1.</span>);
+    }
+}
+
+<span class="fn">m_callback_active</span>.<span class="fn">fetch_sub</span>(<span class="num">1</span>, <span class="ty">std::memory_order_release</span>);</code></pre>
+        </div>
+        <div>
+          <div class="col-label">GraphicsSubsystem::process</div>
+          <pre><code><span class="cm">// Called from own thread, paced by FrameClock</span>
+<span class="kw">for</span> (<span class="kw">auto</span>&amp; [name, hook] : <span class="fn">m_handle</span>-&gt;pre_process_hooks)
+    <span class="fn">hook</span>(<span class="num">1</span>);
+
+<span class="fn">m_handle</span>-&gt;<span class="fn">tasks</span>.<span class="fn">process</span>(<span class="num">1</span>);
+<span class="fn">m_handle</span>-&gt;<span class="fn">nodes</span>.<span class="fn">process</span>(<span class="num">1</span>);
+<span class="fn">m_handle</span>-&gt;<span class="fn">buffers</span>.<span class="fn">process</span>(<span class="num">1</span>);
+
+<span class="fn">render_all_windows</span>();
+
+<span class="kw">for</span> (<span class="kw">auto</span>&amp; [name, hook] : <span class="fn">m_handle</span>-&gt;post_process_hooks)
+    <span class="fn">hook</span>(<span class="num">1</span>);</code></pre>
+        </div>
+      </div>
+      <p class="dim">
+        Same handle. Same interface. Different thread. Different clock.
+        Different processing order. Neither knows the other exists.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 15 — Input Manager -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="18" id="s18">
+      <div class="col-label">InputManager::processing_loop</div>
+      <pre><code><span class="cm">// Its own thread. No tick. No frame. Event-driven.</span>
+<span class="kw">while</span> (<span class="num">true</span>) {
+    <span class="kw">while</span> (<span class="kw">auto</span> value = <span class="fn">m_queue</span>.<span class="fn">pop</span>()) {
+        <span class="fn">dispatch_to_nodes</span>(*value);
+        <span class="fn">m_events_processed</span>.<span class="fn">fetch_add</span>(<span class="num">1</span>);
+    }
+    <span class="kw">if</span> (<span class="fn">m_stop_requested</span>.<span class="fn">load</span>()) <span class="kw">break</span>;
+    <span class="fn">m_queue_notify</span>.<span class="fn">wait</span>(<span class="num">false</span>);
+    <span class="fn">m_queue_notify</span>.<span class="fn">store</span>(<span class="num">false</span>);
+}</code></pre>
+      <pre><code><span class="cm">// macOS: hazard pointers (no std::atomic&lt;shared_ptr&gt;)</span>
+<span class="pp">#ifdef</span> <span class="ty">MAYAFLUX_PLATFORM_MACOS</span>
+    <span class="ty">size_t</span> slot = <span class="fn">m_hazard_counter</span>.<span class="fn">fetch_add</span>(<span class="num">1</span>) % MAX_READERS;
+    <span class="kw">const</span> <span class="ty">RegistrationList</span>* current_regs;
+    <span class="kw">do</span> {
+        current_regs = <span class="fn">m_registrations</span>.<span class="fn">load</span>();
+        <span class="fn">m_hazard_ptrs</span>[slot].<span class="fn">store</span>(current_regs);
+    } <span class="kw">while</span> (current_regs != <span class="fn">m_registrations</span>.<span class="fn">load</span>());
+<span class="pp">#else</span>
+    <span class="kw">auto</span> current_regs = <span class="fn">m_registrations</span>.<span class="fn">load</span>();
+<span class="pp">#endif</span></code></pre>
+      <p class="dim">
+        Three subsystems. Three threads. Three entirely different timing models.
+        The handle is the shared vocabulary. The scheduling is not.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 16 — Why Lock-Free -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="19" id="s19">
+      <h2>Why lock-free</h2>
+      <p>
+        The conventional answer: mutexes cause priority inversion, unbounded
+        latency, potential deadlock.
+      </p>
+      <p>
+        The deeper reason: a mutex is a scheduling decision. When thread A holds
+        a lock and thread B blocks on it, B has surrendered its scheduling
+        authority to A.
+      </p>
+      <p class="punch">
+        Lock-free is not an optimization. It is the only coordination model
+        consistent with the premise.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 17 — RootNode Lock-Free Registration -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="20" id="s20">
+      <h2>RootNode — lock-free node graph registration</h2>
+      <pre><code><span class="kw">void</span> <span class="ty">RootNode</span>::<span class="fn">register_node</span>(<span class="kw">const</span> <span class="ty">std::shared_ptr</span>&lt;<span class="ty">Node</span>&gt;&amp; node)
+{
+    <span class="kw">for</span> (<span class="kw">auto</span>&amp; pending_op : m_pending_ops) {
+        <span class="ty">bool</span> expected = <span class="num">false</span>;
+        <span class="kw">if</span> (pending_op.<span class="fn">active</span>.<span class="fn">compare_exchange_strong</span>(
+                expected, <span class="num">true</span>,
+                <span class="ty">std::memory_order_acquire</span>,
+                <span class="ty">std::memory_order_relaxed</span>)) {
+            pending_op.node = node;
+            pending_op.is_addition = <span class="num">true</span>;
+            <span class="fn">m_pending_count</span>.<span class="fn">fetch_add</span>(<span class="num">1</span>, <span class="ty">std::memory_order_relaxed</span>);
+            <span class="kw">return</span>;
+        }
+    }
+
+    <span class="kw">while</span> (<span class="fn">m_is_processing</span>.<span class="fn">load</span>(<span class="ty">std::memory_order_acquire</span>))
+        <span class="fn">m_is_processing</span>.<span class="fn">wait</span>(<span class="num">true</span>, <span class="ty">std::memory_order_acquire</span>);
+
+    m_Nodes.<span class="fn">push_back</span>(node);
+}</code></pre>
+      <p>
+        Fixed-size PendingOp array, each slot guarded by an atomic bool. CAS to
+        claim. Drain between cycles. No allocation. No lock. Same pattern in
+        RootBuffer.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 18 — Processing Cycle Guard -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="21" id="s21">
+      <h2>The processing cycle guard</h2>
+      <pre><code><span class="ty">bool</span> <span class="ty">RootNode</span>::<span class="fn">preprocess</span>()
+{
+    <span class="ty">bool</span> expected = <span class="num">false</span>;
+    <span class="kw">if</span> (!<span class="fn">m_is_processing</span>.<span class="fn">compare_exchange_strong</span>(expected, <span class="num">true</span>,
+            <span class="ty">std::memory_order_acquire</span>, <span class="ty">std::memory_order_relaxed</span>))
+        <span class="kw">return</span> <span class="num">false</span>;
+
+    <span class="kw">if</span> (<span class="fn">m_pending_count</span>.<span class="fn">load</span>(<span class="ty">std::memory_order_relaxed</span>) &gt; <span class="num">0</span>)
+        <span class="fn">process_pending_operations</span>();
+    <span class="kw">return</span> <span class="num">true</span>;
+}
+
+<span class="kw">void</span> <span class="ty">RootNode</span>::<span class="fn">postprocess</span>()
+{
+    <span class="kw">for</span> (<span class="kw">auto</span>&amp; node : m_Nodes)
+        node-&gt;<span class="fn">request_reset_from_channel</span>(m_channel);
+
+    <span class="kw">if</span> (<span class="fn">m_pending_count</span>.<span class="fn">load</span>(<span class="ty">std::memory_order_relaxed</span>) &gt; <span class="num">0</span>)
+        <span class="fn">process_pending_operations</span>();
+
+    <span class="fn">m_is_processing</span>.<span class="fn">store</span>(<span class="num">false</span>, <span class="ty">std::memory_order_release</span>);
+    <span class="fn">m_is_processing</span>.<span class="fn">notify_all</span>();
+}</code></pre>
+      <p class="dim">
+        acquire on entry. release on exit. Pending ops drain at both boundaries.
+        Registration latency bound to one cycle.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 19 — Memory Ordering -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="22" id="s22">
+      <h2>Memory ordering : why these specific choices</h2>
+      <p>
+        <strong>acquire</strong> on load guards processing entry : must see
+        all prior writes from other threads.
+      </p>
+      <p>
+        <strong>release</strong> on store signals completion : must publish
+        all writes made during processing.
+      </p>
+      <p>
+        <strong>relaxed</strong> on counters : m_pending_count needs atomicity,
+        not ordering.
+      </p>
+      <p>
+        compare_exchange_strong: <strong>acquire</strong> on success (must see
+        slot state), <strong>relaxed</strong> on failure (don't care, try the
+        next).
+      </p>
+      <p class="dim">
+        On ARM (Steam Deck, Apple Silicon, phones) these produce different
+        instructions. x86 gives you acquire/release for free. Lock-free bugs
+        that only manifest on ARM are real.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 20 — Coroutines -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="23" id="s23">
+      <h2>Coroutines : time as schedulable intent</h2>
+      <p>
+        The audio hardware needs samples at 48kHz. The user should not have to
+        think in units of 48,000 ticks per second.
+      </p>
+      <pre><code><span class="kw">co_await</span> <span class="ty">Kriya</span>::<span class="ty">SampleDelay</span>{<span class="fn">scheduler</span>.<span class="fn">seconds_to_samples</span>(<span class="num">0.5</span>)};</code></pre>
+      <pre><code><span class="kw">struct</span> <span class="ty">SampleDelay</span> {
+    <span class="ty">uint64_t</span> samples_to_wait;
+
+    <span class="ty">bool</span> <span class="fn">await_ready</span>() <span class="kw">const</span> { <span class="kw">return</span> samples_to_wait == <span class="num">0</span>; }
+    <span class="kw">void</span> <span class="fn">await_resume</span>() { }
+
+    <span class="kw">void</span> <span class="fn">await_suspend</span>(<span class="ty">std::coroutine_handle</span>&lt;<span class="ty">promise_type</span>&gt; h) {
+        h.<span class="fn">promise</span>().next_sample += samples_to_wait;
+    }
+};</code></pre>
+      <p>
+        One integer write into the promise. No thread. No callback. The user
+        said "wait half a second." The infrastructure translated it to 24,000
+        ticks. <strong>The hardware constraint did not cascade.</strong>
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 21 — Domain Clocks and Token Routing -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="24" id="s24">
+      <h2>Domain clocks and token routing</h2>
+      <pre><code><span class="fn">scheduler</span>-&gt;<span class="fn">process_token</span>(<span class="ty">ProcessingToken</span>::<span class="ty">SAMPLE_ACCURATE</span>, <span class="num">1024</span>);
+<span class="fn">scheduler</span>-&gt;<span class="fn">process_token</span>(<span class="ty">ProcessingToken</span>::<span class="ty">FRAME_ACCURATE</span>, <span class="num">1</span>);</code></pre>
+      <p>
+        Each ProcessingToken has its own clock. AudioSubsystem advances
+        SAMPLE_ACCURATE. GraphicsSubsystem advances FRAME_ACCURATE.
+      </p>
+      <p>
+        The coroutine does not know which domain advances it. It expressed
+        intent in time units. The domain that owns the clock fulfills it. Same
+        structure, different scheduling context. The code is identical.
+      </p>
+      <p class="dim">
+        This is what "the compiler does not care" looks like in practice.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 22 — Composable Awaiters -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="25" id="s25">
+      <h2>Composable awaiters</h2>
+      <pre><code><span class="kw">auto</span> routine = [](<span class="ty">TaskScheduler</span>&amp; scheduler) -&gt; <span class="ty">SoundRoutine</span> {
+    <span class="kw">while</span> (<span class="num">true</span>) {
+        <span class="kw">co_await</span> <span class="ty">Kriya</span>::<span class="ty">Gate</span>{scheduler, callback, logic_node, <span class="num">true</span>};
+
+        <span class="ty">float</span> wait = <span class="fn">calculate_timing</span>();
+        <span class="kw">co_await</span> <span class="ty">Kriya</span>::<span class="ty">SampleDelay</span>{<span class="fn">scheduler</span>.<span class="fn">seconds_to_samples</span>(wait)};
+
+        <span class="kw">co_await</span> <span class="ty">Kriya</span>::<span class="ty">Trigger</span>{scheduler, <span class="num">true</span>, sync_cb, sync_node};
+    }
+};</code></pre>
+      <p>
+        Gate suspends until a condition. SampleDelay for a duration. Trigger
+        fires and synchronizes. Each a standalone awaiter. They compose because
+        co_await is an expression, not a control structure.
+      </p>
+      <p class="dim">
+        The interdisciplinary method, in code. Each awaiter is an independent
+        voice. The coroutine is the conversation.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 23 — Data Unification -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="26" id="s26">
+      <h2>Data unification : concepts, not inheritance</h2>
+      <pre><code><span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt;
+<span class="kw">concept</span> <span class="ty">ProcessableData</span> = <span class="ty">ArithmeticData</span>&lt;<span class="ty">T</span>&gt; || <span class="ty">ComplexData</span>&lt;<span class="ty">T</span>&gt; || <span class="ty">GlmData</span>&lt;<span class="ty">T</span>&gt;;</code></pre>
+      <p>
+        A Polynomial node shaping an audio envelope and a Polynomial node
+        warping a shader parameter are the same node. Resolved at compile time.
+      </p>
+      <p>
+        NodeBindingsProcessor binds audio-rate outputs to GPU push constants.
+        The node outputs a double. The shader consumes a float. The Polynomial
+        does not know it feeds a shader. The shader does not know the number
+        came from audio.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 24 — Full Concept Hierarchy -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="27" id="s27">
+      <h2>The full concept hierarchy : pch.h</h2>
+      <pre><code><span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">IntegerData</span>    = <span class="fn">std::is_integral_v</span>&lt;<span class="ty">T</span>&gt;;
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">DecimalData</span>    = <span class="fn">std::is_floating_point_v</span>&lt;<span class="ty">T</span>&gt;;
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">ArithmeticData</span> = <span class="ty">IntegerData</span>&lt;<span class="ty">T</span>&gt; || <span class="ty">DecimalData</span>&lt;<span class="ty">T</span>&gt;;
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">GlmVectorType</span> =
+    <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::vec2</span>&gt; || <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::vec3</span>&gt;
+ || <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::vec4</span>&gt; || <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::dvec2</span>&gt; <span class="cm">/* ... */</span>;
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">GlmMatrixType</span> =
+    <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::mat2</span>&gt; || <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::mat3</span>&gt;
+ || <span class="fn">std::is_same_v</span>&lt;<span class="ty">T</span>, <span class="ty">glm::mat4</span>&gt; <span class="cm">/* ... */</span>;
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">ProcessableData</span> =
+    <span class="ty">ArithmeticData</span>&lt;<span class="ty">T</span>&gt; || <span class="ty">ComplexData</span>&lt;<span class="ty">T</span>&gt; || <span class="ty">GlmData</span>&lt;<span class="ty">T</span>&gt;;
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt; <span class="kw">concept</span> <span class="ty">ContiguousContainer</span> = <span class="kw">requires</span>(<span class="ty">T</span> t) {
+    { t.<span class="fn">data</span>() } -&gt; <span class="ty">std::convertible_to</span>&lt;<span class="kw">typename</span> <span class="ty">T</span>::value_type*&gt;;
+    { t.<span class="fn">size</span>() } -&gt; <span class="ty">std::convertible_to</span>&lt;<span class="ty">std::size_t</span>&gt;;
+};</code></pre>
+      <p class="dim">
+        All in the precompiled header. Available everywhere. No include chains.
+        float, double, int, complex, vec2, vec3, vec4, mat4 --- all constrained at
+        compile time through the same hierarchy.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 25 — Compile-Time Conversion Safety -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="28" id="s28">
+      <h2>Compile-time conversion safety</h2>
+      <pre><code><span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">From</span>, <span class="kw">typename</span> <span class="ty">To</span>&gt;
+    <span class="kw">requires</span> <span class="ty">GlmType</span>&lt;<span class="ty">From</span>&gt; &amp;&amp; <span class="ty">GlmType</span>&lt;<span class="ty">To</span>&gt;
+         &amp;&amp; (<span class="fn">glm_component_count</span>&lt;<span class="ty">From</span>&gt;() == <span class="fn">glm_component_count</span>&lt;<span class="ty">To</span>&gt;())
+<span class="kw">struct</span> <span class="ty">is_convertible_data</span>&lt;<span class="ty">From</span>, <span class="ty">To</span>&gt; : <span class="ty">std::true_type</span> { };
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">From</span>, <span class="kw">typename</span> <span class="ty">To</span>&gt;
+    <span class="kw">requires</span> <span class="ty">ArithmeticData</span>&lt;<span class="ty">From</span>&gt; &amp;&amp; <span class="ty">ArithmeticData</span>&lt;<span class="ty">To</span>&gt;
+         &amp;&amp; (!<span class="ty">GlmType</span>&lt;<span class="ty">From</span>&gt;) &amp;&amp; (!<span class="ty">GlmType</span>&lt;<span class="ty">To</span>&gt;)
+<span class="kw">struct</span> <span class="ty">is_convertible_data</span>&lt;<span class="ty">From</span>, <span class="ty">To</span>&gt; : <span class="ty">std::true_type</span> { };
+
+<span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">From</span>, <span class="kw">typename</span> <span class="ty">To</span>&gt;
+    <span class="kw">requires</span> <span class="ty">GlmType</span>&lt;<span class="ty">From</span>&gt; &amp;&amp; <span class="ty">ArithmeticData</span>&lt;<span class="ty">To</span>&gt; &amp;&amp; (!<span class="ty">GlmType</span>&lt;<span class="ty">To</span>&gt;)
+<span class="kw">struct</span> <span class="ty">is_convertible_data</span>&lt;<span class="ty">From</span>, <span class="ty">To</span>&gt; : <span class="ty">std::true_type</span> { };</code></pre>
+      <p>
+        Constrained partial specializations. vec3→vec3: allowed (same component
+        count). vec3→float: allowed (extraction). vec3→vec2: rejected at compile
+        time (component mismatch). No runtime type checks. No dynamic_cast. The
+        compiler enforces data compatibility before the program runs.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 26 — NDData -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="29" id="s29">
+      <h2>NDData: unified storage, not unified type</h2>
+      <pre><code><span class="kw">using</span> <span class="ty">DataVariant</span> = <span class="ty">std::variant</span>&lt;
+    <span class="ty">std::vector</span>&lt;<span class="ty">double</span>&gt;,              <span class="cm">// High precision audio</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">float</span>&gt;,               <span class="cm">// Standard precision</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">uint8_t</span>&gt;,             <span class="cm">// Image data</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">uint16_t</span>&gt;,            <span class="cm">// CD audio, 16-bit image</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">std::complex</span>&lt;<span class="ty">float</span>&gt;&gt;, <span class="cm">// Spectral FFT</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">std::complex</span>&lt;<span class="ty">double</span>&gt;&gt;,<span class="cm">// High precision spectral</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">glm::vec2</span>&gt;,           <span class="cm">// UV coordinates</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">glm::vec3</span>&gt;,           <span class="cm">// Vertex positions, normals</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">glm::vec4</span>&gt;,           <span class="cm">// RGBA colors</span>
+    <span class="ty">std::vector</span>&lt;<span class="ty">glm::mat4</span>&gt;            <span class="cm">// Transform matrices</span>
+&gt;;</code></pre>
+      <p>
+        One variant type holds everything. Audio samples, image pixels, vertex
+        positions, spectral data, transformation matrices. The variant does not
+        erase the type, it preserves it. std::visit dispatches at runtime only
+        when you cross a storage boundary. Within a domain, the type is known
+        statically.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 27 — DataModality -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="30" id="s30">
+      <h2>DataModality: semantic detection, not user annotation</h2>
+      <pre><code><span class="kw">enum class</span> <span class="ty">DataModality</span> : <span class="ty">uint8_t</span> {
+    <span class="ty">AUDIO_1D</span>, <span class="ty">AUDIO_MULTICHANNEL</span>,
+    <span class="ty">IMAGE_2D</span>, <span class="ty">IMAGE_COLOR</span>,
+    <span class="ty">VIDEO_GRAYSCALE</span>, <span class="ty">VIDEO_COLOR</span>,
+    <span class="ty">SPECTRAL_2D</span>, <span class="ty">VOLUMETRIC_3D</span>, <span class="ty">TENSOR_ND</span>,
+    <span class="ty">VERTEX_POSITIONS_3D</span>, <span class="ty">VERTEX_NORMALS_3D</span>,
+    <span class="ty">VERTEX_COLORS_RGB</span>, <span class="ty">TEXTURE_COORDS_2D</span>,
+    <span class="ty">TRANSFORMATION_MATRIX</span>,
+    <span class="ty">UNKNOWN</span>
+};</code></pre>
+      <pre><code><span class="cm">// Modality detected from dimensional structure, not declared by user</span>
+<span class="ty">std::vector</span>&lt;<span class="ty">DataDimension</span>&gt; dims = {
+    <span class="ty">DataDimension</span>::<span class="fn">time</span>(<span class="num">48000</span>),
+    <span class="ty">DataDimension</span>::<span class="fn">channel</span>(<span class="num">2</span>)
+};
+<span class="ty">DataModality</span> m = <span class="fn">detect_data_modality</span>(dims); <span class="cm">// AUDIO_MULTICHANNEL</span></code></pre>
+      <p class="dim">
+        The data describes itself. Add a spatial dimension and the same data
+        becomes IMAGE_2D. Add a time dimension on top and it becomes
+        VIDEO_GRAYSCALE. The modality is structural, not declared.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 28 — DataDimension -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="31" id="s31">
+      <h2>DataDimension : N-dimensional by construction</h2>
+      <pre><code><span class="cm">// Factory methods. dimensions are semantic, not just sizes</span>
+<span class="kw">auto</span> t = <span class="ty">DataDimension</span>::<span class="fn">time</span>(<span class="num">48000</span>);
+<span class="kw">auto</span> ch = <span class="ty">DataDimension</span>::<span class="fn">channel</span>(<span class="num">2</span>, <span class="num">1</span>);
+<span class="kw">auto</span> sp = <span class="ty">DataDimension</span>::<span class="fn">spatial_2d</span>(<span class="num">1920</span>, <span class="num">1080</span>);
+<span class="kw">auto</span> vp = <span class="ty">DataDimension</span>::<span class="fn">vertex_positions</span>(<span class="num">10000</span>);   <span class="cm">// vec3, 3 components</span>
+<span class="kw">auto</span> uv = <span class="ty">DataDimension</span>::<span class="fn">texture_coords</span>(<span class="num">10000</span>);    <span class="cm">// vec2, 2 components</span>
+
+<span class="cm">// Create typed storage for any modality</span>
+<span class="kw">auto</span> [variants, dims] =
+    <span class="ty">DataDimension</span>::<span class="fn">create_for_modality</span>&lt;<span class="ty">float</span>&gt;(
+        <span class="ty">DataModality</span>::<span class="ty">IMAGE_COLOR</span>,
+        {<span class="num">1080</span>, <span class="num">1920</span>, <span class="num">4</span>}   <span class="cm">// height, width, RGBA</span>
+    );</code></pre>
+      <p>
+        Same factory, same variant, same dimension system. Whether you're
+        storing 48,000 audio samples or a 1920×1080 RGBA image or 10,000 vertex
+        positions. The N in NDData is not aspirational, it is the only mode of
+        operation.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 29 — Full Coroutine Promise -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="32" id="s32">
+      <h2>The full coroutine promise</h2>
+      <pre><code><span class="kw">struct</span> <span class="ty">audio_promise</span> : <span class="kw">public</span> <span class="ty">routine_promise</span>&lt;<span class="ty">SoundRoutine</span>&gt; {
+    <span class="ty">SoundRoutine</span> <span class="fn">get_return_object</span>();
+    <span class="ty">std::suspend_always</span> <span class="fn">initial_suspend</span>() { <span class="kw">return</span> {}; }
+    <span class="ty">std::suspend_always</span> <span class="fn">final_suspend</span>() <span class="kw">noexcept</span> { <span class="kw">return</span> {}; }
+    <span class="kw">void</span> <span class="fn">return_void</span>() { }
+    <span class="kw">void</span> <span class="fn">unhandled_exception</span>() { <span class="fn">std::terminate</span>(); }
+
+    <span class="kw">const</span> <span class="ty">ProcessingToken</span> processing_token { <span class="ty">ProcessingToken</span>::<span class="ty">ON_DEMAND</span> };
+    <span class="ty">bool</span> auto_resume = <span class="num">true</span>;
+    <span class="ty">bool</span> should_terminate = <span class="num">false</span>;
+    <span class="kw">const</span> <span class="ty">bool</span> sync_to_clock = <span class="num">false</span>;
+    <span class="ty">uint64_t</span> delay_amount = <span class="num">0</span>;
+    <span class="ty">uint64_t</span> next_sample = <span class="num">0</span>;
+    <span class="ty">uint64_t</span> next_buffer_cycle = <span class="num">0</span>;
+    <span class="ty">DelayContext</span> active_delay_context = <span class="ty">DelayContext</span>::<span class="ty">AWAIT</span>;
+    <span class="ty">std::unordered_map</span>&lt;<span class="ty">std::string</span>, <span class="ty">std::any</span>&gt; state;
+
+    <span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt;
+    <span class="kw">void</span> <span class="fn">set_state</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; key, <span class="ty">T</span> value);
+
+    <span class="kw">template</span> &lt;<span class="kw">typename</span> <span class="ty">T</span>&gt;
+    <span class="ty">T</span>* <span class="fn">get_state</span>(<span class="kw">const</span> <span class="ty">std::string</span>&amp; key);
+};</code></pre>
+      <p>
+        Everything lives in the coroutine frame. next_sample for audio timing.
+        next_buffer_cycle for buffer-rate timing. State dictionary for arbitrary
+        typed storage between suspensions. External code reads and writes state
+        through the promise while the coroutine is suspended.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 30 — Three Awaiter Domains -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="33" id="s33">
+      <h2>Three awaiter domains</h2>
+      <pre><code><span class="cm">// Audio domain — sample-accurate</span>
+<span class="kw">struct</span> <span class="ty">SampleDelay</span> {
+    <span class="kw">void</span> <span class="fn">await_suspend</span>(<span class="ty">std::coroutine_handle</span>&lt;<span class="ty">audio_promise</span>&gt; h) {
+        h.<span class="fn">promise</span>().next_sample += samples_to_wait;
+        h.<span class="fn">promise</span>().active_delay_context = <span class="ty">DelayContext</span>::<span class="ty">SAMPLE_BASED</span>;
+    }
+};
+
+<span class="cm">// Buffer domain — per-cycle granularity</span>
+<span class="kw">struct</span> <span class="ty">BufferDelay</span> {
+    <span class="kw">void</span> <span class="fn">await_suspend</span>(<span class="ty">std::coroutine_handle</span>&lt;<span class="ty">audio_promise</span>&gt; h) {
+        h.<span class="fn">promise</span>().next_buffer_cycle += num_cycles;
+        h.<span class="fn">promise</span>().active_delay_context = <span class="ty">DelayContext</span>::<span class="ty">BUFFER_BASED</span>;
+    }
+};
+
+<span class="cm">// Graphics domain — frame-accurate</span>
+<span class="kw">struct</span> <span class="ty">FrameDelay</span> {
+    <span class="kw">void</span> <span class="fn">await_suspend</span>(<span class="ty">std::coroutine_handle</span>&lt;<span class="ty">graphics_promise</span>&gt; h) <span class="kw">noexcept</span>;
+};
+
+<span class="cm">// Cross-domain — simultaneous constraints</span>
+<span class="kw">struct</span> <span class="ty">MultiRateDelay</span> {
+    <span class="ty">uint64_t</span> samples_to_wait;
+    <span class="ty">uint32_t</span> frames_to_wait;
+    <span class="kw">void</span> <span class="fn">await_suspend</span>(<span class="ty">std::coroutine_handle</span>&lt;<span class="ty">complex_promise</span>&gt; h) <span class="kw">noexcept</span>;
+};</code></pre>
+      <p>
+        Each awaiter writes to a different field in the promise. Each promise
+        type matches a domain. MultiRateDelay bridges both: it suspends until
+        <em>both</em> the sample count and frame count are reached.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 31 — Routine Resumption -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="34" id="s34">
+      <h2>Routine resumption : TaskScheduler internals</h2>
+      <pre><code><span class="kw">bool</span> <span class="ty">SoundRoutine</span>::<span class="fn">try_resume_with_context</span>(
+    <span class="ty">uint64_t</span> current_value, <span class="ty">DelayContext</span> context)
+{
+    <span class="kw">auto</span>&amp; p = m_handle.<span class="fn">promise</span>();
+
+    <span class="kw">if</span> (p.should_terminate || !p.auto_resume)
+        <span class="kw">return</span> <span class="num">false</span>;
+
+    <span class="ty">bool</span> should_resume = <span class="num">false</span>;
+
+    <span class="kw">switch</span> (context) {
+    <span class="kw">case</span> <span class="ty">DelayContext</span>::<span class="ty">SAMPLE_BASED</span>:
+        should_resume = (current_value &gt;= p.next_sample);
+        <span class="kw">if</span> (should_resume)
+            p.next_sample = current_value + p.delay_amount;
+        <span class="kw">break</span>;
+    <span class="kw">case</span> <span class="ty">DelayContext</span>::<span class="ty">BUFFER_BASED</span>:
+        should_resume = (current_value &gt;= p.next_buffer_cycle);
+        <span class="kw">if</span> (should_resume)
+            p.next_buffer_cycle = current_value + p.delay_amount;
+        <span class="kw">break</span>;
+    }
+
+    <span class="kw">if</span> (should_resume)
+        m_handle.<span class="fn">resume</span>();
+
+    <span class="kw">return</span> should_resume;
+}</code></pre>
+      <p class="dim">
+        The scheduler calls this for every active routine each cycle. The
+        context parameter determines which clock to compare against. The
+        promise's delay_amount auto-reschedules repeating patterns. One
+        comparison, one resume. No vtable. No callback indirection.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 32 — NodeBindingsProcessor -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="35" id="s35">
+      <h2>NodeBindingsProcessor : audio to GPU, no bridging code</h2>
+      <pre><code><span class="kw">void</span> <span class="ty">NodeBindingsProcessor</span>::<span class="fn">execute_shader</span>(
+    <span class="kw">const</span> <span class="ty">std::shared_ptr</span>&lt;<span class="ty">VKBuffer</span>&gt;&amp; buffer)
+{
+    <span class="fn">update_push_constants_from_nodes</span>();
+
+    <span class="kw">auto</span>&amp; staging = buffer-&gt;<span class="fn">get_pipeline_context</span>().push_constant_staging;
+
+    <span class="kw">for</span> (<span class="kw">const auto</span>&amp; [name, binding] : m_bindings) {
+        <span class="kw">if</span> (staging.<span class="fn">size</span>() &lt; binding.push_constant_offset + binding.size)
+            staging.<span class="fn">resize</span>(binding.push_constant_offset + binding.size);
+
+        <span class="fn">std::memcpy</span>(
+            staging.<span class="fn">data</span>() + binding.push_constant_offset,
+            m_push_constant_data.<span class="fn">data</span>() + binding.push_constant_offset,
+            binding.size);
+    }
+}</code></pre>
+      <pre><code><span class="cm">// User code -- bind once, runs every frame</span>
+<span class="kw">auto</span> proc = <span class="fn">create_processor</span>&lt;<span class="ty">NodeBindingsProcessor</span>&gt;(tex, config);
+proc-&gt;<span class="fn">set_push_constant_size</span>&lt;<span class="ty">Params</span>&gt;();
+proc-&gt;<span class="fn">bind_node</span>(<span class="str">"radial"</span>, envelope_node,
+    <span class="kw">offsetof</span>(<span class="ty">Params</span>, radial_scale), <span class="kw">sizeof</span>(<span class="ty">float</span>));</code></pre>
+      <p>
+        The node ticks at audio rate. The processor reads get_last_output() at
+        frame rate. memcpy into the push constant staging buffer. Vulkan
+        consumes it. The entire audio-to-GPU path is one memcpy per binding per
+        frame.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 33 — DescriptorBindingsProcessor -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="36" id="s36">
+      <h2>
+        DescriptorBindingsProcessor : arbitrary sources to GPU descriptors
+      </h2>
+      <pre><code><span class="kw">void</span> <span class="ty">DescriptorBindingsProcessor</span>::<span class="fn">update_descriptor_from_node</span>(<span class="ty">DescriptorBinding</span>&amp; binding)
+{
+    <span class="kw">switch</span> (binding.source_type) {
+
+    <span class="kw">case</span> <span class="ty">SourceType</span>::<span class="ty">NODE</span>: {
+        <span class="ty">float</span> value {};
+        <span class="kw">if</span> (binding.<span class="fn">processing_mode</span>.<span class="fn">load</span>(<span class="ty">std::memory_order_acquire</span>) == <span class="ty">ProcessingMode</span>::<span class="ty">INTERNAL</span>)
+            value = <span class="kw">static_cast</span>&lt;<span class="ty">float</span>&gt;(<span class="ty">Buffers</span>::<span class="fn">extract_single_sample</span>(binding.node));
+        <span class="kw">else</span>
+            value = <span class="kw">static_cast</span>&lt;<span class="ty">float</span>&gt;(binding.node-&gt;<span class="fn">get_last_output</span>());
+
+        <span class="ty">Nodes::NodeContext</span>&amp; ctx = binding.node-&gt;<span class="fn">get_last_context</span>();
+
+        <span class="kw">switch</span> (binding.binding_type) {
+        <span class="kw">case</span> <span class="ty">BindingType</span>::<span class="ty">SCALAR</span>:
+            <span class="fn">upload_to_gpu</span>(&amp;value, <span class="kw">sizeof</span>(<span class="ty">float</span>), binding.gpu_buffer, <span class="num">nullptr</span>); <span class="kw">break</span>;
+        <span class="kw">case</span> <span class="ty">BindingType</span>::<span class="ty">VECTOR</span>: {
+            <span class="kw">auto</span> data = <span class="kw">dynamic_cast</span>&lt;<span class="ty">Nodes::GpuVectorData</span>*&gt;(&amp;ctx)-&gt;<span class="fn">gpu_data</span>();
+            <span class="fn">upload_to_gpu</span>(data.<span class="fn">data</span>(), data.<span class="fn">size_bytes</span>(), binding.gpu_buffer, <span class="num">nullptr</span>); <span class="kw">break</span>; }
+        <span class="kw">case</span> <span class="ty">BindingType</span>::<span class="ty">MATRIX</span>: {
+            <span class="kw">auto</span> data = <span class="kw">dynamic_cast</span>&lt;<span class="ty">Nodes::GpuMatrixData</span>*&gt;(&amp;ctx)-&gt;<span class="fn">gpu_data</span>();
+            <span class="fn">upload_to_gpu</span>(data.<span class="fn">data</span>(), data.<span class="fn">size_bytes</span>(), binding.gpu_buffer, <span class="num">nullptr</span>); <span class="kw">break</span>; }
+        <span class="kw">case</span> <span class="ty">BindingType</span>::<span class="ty">STRUCTURED</span>: {
+            <span class="kw">auto</span> data = <span class="kw">dynamic_cast</span>&lt;<span class="ty">Nodes::GpuStructuredData</span>*&gt;(&amp;ctx)-&gt;<span class="fn">gpu_data</span>();
+            <span class="fn">upload_to_gpu</span>(data.<span class="fn">data</span>(), data.<span class="fn">size_bytes</span>(), binding.gpu_buffer, <span class="num">nullptr</span>); <span class="kw">break</span>; }
+        } <span class="kw">break</span>;
+    }
+
+    <span class="kw">case</span> <span class="ty">SourceType</span>::<span class="ty">AUDIO_BUFFER</span>: {
+        <span class="kw">const auto</span>&amp; samples = audio-&gt;<span class="fn">get_data</span>();
+        <span class="ty">thread_local</span> <span class="ty">std::vector</span>&lt;<span class="ty">float</span>&gt; conv;
+        <span class="fn">std::ranges::transform</span>(samples, conv.<span class="fn">begin</span>(),
+            [](<span class="ty">double</span> d) { <span class="kw">return</span> <span class="kw">static_cast</span>&lt;<span class="ty">float</span>&gt;(d); });
+        <span class="fn">upload_to_gpu</span>(conv.<span class="fn">data</span>(), required, binding.gpu_buffer, <span class="num">nullptr</span>); <span class="kw">break</span>;
+    }
+
+    <span class="kw">case</span> <span class="ty">SourceType</span>::<span class="ty">HOST_VK_BUFFER</span>:  <span class="cm">/* raw bytes from VKBuffer */</span>
+    <span class="kw">case</span> <span class="ty">SourceType</span>::<span class="ty">NETWORK_AUDIO</span>:  <span class="cm">/* double→float conversion from network stream */</span>
+    <span class="kw">case</span> <span class="ty">SourceType</span>::<span class="ty">NETWORK_GPU</span>:    <span class="cm">/* vertex data from network peer */</span>
+        <span class="cm">// Same pattern: extract → ensure capacity → upload_to_gpu</span>
+    }
+}</code></pre>
+      <p>
+        Six source types. Scalars, vectors, matrices, structured data, entire
+        audio buffers, network streams. All converge to the same upload_to_gpu
+        call. The GPU does not know where the data came from. The source does
+        not know it feeds a descriptor.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 34 — The Shader Side -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="37" id="s37">
+      <h2>The shader side</h2>
+      <pre><code><span class="pp">#version 450</span>
+
+<span class="kw">layout</span>(push_constant) <span class="kw">uniform</span> <span class="ty">Params</span> {
+    <span class="ty">float</span> radial_scale;
+    <span class="ty">float</span> angular_velocity;
+    <span class="ty">float</span> chroma_split;
+};
+
+<span class="kw">void</span> <span class="fn">main</span>() {
+    <span class="ty">vec2</span> center = fragTexCoord - <span class="num">0.5</span>;
+    <span class="ty">float</span> dist = <span class="fn">length</span>(center);
+    <span class="ty">float</span> angle = <span class="fn">atan</span>(center.y, center.x);
+
+    <span class="ty">float</span> r = dist + radial_scale * <span class="num">0.1</span>
+            * <span class="fn">sin</span>(dist * <span class="num">20.0</span> + angular_velocity);
+
+    <span class="cm">// Chromatic aberration from audio envelope</span>
+    <span class="ty">vec2</span> uv_r = <span class="ty">vec2</span>(<span class="num">0.5</span> + r * <span class="fn">cos</span>(angle - chroma_split),
+                     <span class="num">0.5</span> + r * <span class="fn">sin</span>(angle - chroma_split));
+    <span class="ty">vec2</span> uv_b = <span class="ty">vec2</span>(<span class="num">0.5</span> + r * <span class="fn">cos</span>(angle + chroma_split),
+                     <span class="num">0.5</span> + r * <span class="fn">sin</span>(angle + chroma_split));
+
+    outColor = <span class="ty">vec4</span>(
+        <span class="fn">texture</span>(texSampler, uv_r).r,
+        <span class="fn">texture</span>(texSampler, fragTexCoord).g,
+        <span class="fn">texture</span>(texSampler, uv_b).b,
+        <span class="num">1.0</span>);
+}</code></pre>
+      <p class="dim">
+        radial_scale, angular_velocity, chroma_split. Each driven by a
+        Polynomial node processing an audio signal. The shader has no idea. It
+        just reads floats from push constants. The unification is invisible at
+        the consumption site because there was never a separation to bridge.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 35 — Processing Tokens -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="38" id="s38">
+      <h2>ProcessingTokens : three subsystems, three vocabularies</h2>
+      <div class="cols">
+        <div>
+          <div class="col-label">Nodes : what rate to process at</div>
+          <pre><code><span class="kw">enum class</span> <span class="ty">ProcessingToken</span> {
+    <span class="ty">AUDIO_RATE</span>,
+    <span class="ty">VISUAL_RATE</span>,
+    <span class="ty">EVENT_RATE</span>,
+    <span class="ty">CUSTOM_RATE</span>
+};</code></pre>
+          <div class="col-label" style="margin-top: 1.2em">
+            Vruta (coroutines): when to resume
+          </div>
+          <pre><code><span class="kw">enum class</span> <span class="ty">ProcessingToken</span> {
+    <span class="ty">SAMPLE_ACCURATE</span>,
+    <span class="ty">FRAME_ACCURATE</span>,
+    <span class="ty">EVENT_DRIVEN</span>,
+    <span class="ty">MULTI_RATE</span>,
+    <span class="ty">ON_DEMAND</span>,
+    <span class="ty">CUSTOM</span>
+};</code></pre>
+        </div>
+        <div>
+          <div class="col-label">
+            Buffers : composable bitfield: rate × device × concurrency
+          </div>
+          <pre><code><span class="kw">enum</span> <span class="ty">ProcessingToken</span> : <span class="ty">uint32_t</span> {
+    <span class="cm">// Rate</span>
+    <span class="ty">SAMPLE_RATE</span>  = <span class="num">0x0</span>,
+    <span class="ty">FRAME_RATE</span>   = <span class="num">0x2</span>,
+    <span class="ty">EVENT_RATE</span>   = <span class="num">0x40</span>,
+    <span class="cm">// Device</span>
+    <span class="ty">CPU_PROCESS</span>  = <span class="num">0x4</span>,
+    <span class="ty">GPU_PROCESS</span>  = <span class="num">0x8</span>,
+    <span class="cm">// Concurrency</span>
+    <span class="ty">SEQUENTIAL</span>   = <span class="num">0x10</span>,
+    <span class="ty">PARALLEL</span>     = <span class="num">0x20</span>,
+
+    <span class="cm">// Composed backends</span>
+    <span class="ty">AUDIO_BACKEND</span>    = <span class="ty">SAMPLE_RATE</span> | <span class="ty">CPU_PROCESS</span> | <span class="ty">SEQUENTIAL</span>,
+    <span class="ty">GRAPHICS_BACKEND</span> = <span class="ty">FRAME_RATE</span>  | <span class="ty">GPU_PROCESS</span> | <span class="ty">PARALLEL</span>,
+    <span class="ty">AUDIO_PARALLEL</span>   = <span class="ty">SAMPLE_RATE</span> | <span class="ty">GPU_PROCESS</span> | <span class="ty">PARALLEL</span>,
+    <span class="ty">INPUT_BACKEND</span>    = <span class="ty">EVENT_RATE</span>  | <span class="ty">CPU_PROCESS</span> | <span class="ty">SEQUENTIAL</span>,
+};</code></pre>
+        </div>
+      </div>
+      <p>
+        Nodes define what rate. Buffers define where and how. Coroutines define
+        when. Each subsystem speaks its own token language. None inherits from
+        the others.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 36 — Domain Composition -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="39" id="s39">
+      <h2>Domain : composition, not category</h2>
+      <pre><code><span class="kw">enum</span> <span class="ty">Domain</span> : <span class="ty">uint64_t</span> {
+    <span class="cm">// Three subsystem tokens packed into one integer</span>
+    <span class="cm">// [Nodes::ProcessingToken << 32 | Buffers::ProcessingToken << 16 | Vruta::ProcessingToken]</span>
+
+    <span class="ty">AUDIO</span>            = (<span class="ty">Nodes</span>::<span class="ty">AUDIO_RATE</span>  &lt;&lt; <span class="num">32</span>) | (<span class="ty">Buffers</span>::<span class="ty">AUDIO_BACKEND</span>   &lt;&lt; <span class="num">16</span>) | <span class="ty">Vruta</span>::<span class="ty">SAMPLE_ACCURATE</span>,
+    <span class="ty">GRAPHICS</span>         = (<span class="ty">Nodes</span>::<span class="ty">VISUAL_RATE</span> &lt;&lt; <span class="num">32</span>) | (<span class="ty">Buffers</span>::<span class="ty">GRAPHICS_BACKEND</span> &lt;&lt; <span class="num">16</span>) | <span class="ty">Vruta</span>::<span class="ty">FRAME_ACCURATE</span>,
+    <span class="ty">AUDIO_VISUAL_SYNC</span> = (<span class="ty">Nodes</span>::<span class="ty">AUDIO_RATE</span>  &lt;&lt; <span class="num">32</span>) | (<span class="ty">Buffers</span>::<span class="ty">SAMPLE_RATE</span>      &lt;&lt; <span class="num">16</span>) | <span class="ty">Vruta</span>::<span class="ty">FRAME_ACCURATE</span>,
+    <span class="ty">AUDIO_GPU</span>        = (<span class="ty">Nodes</span>::<span class="ty">AUDIO_RATE</span>  &lt;&lt; <span class="num">32</span>) | (<span class="ty">Buffers</span>::<span class="ty">GPU_PROCESS</span>      &lt;&lt; <span class="num">16</span>) | <span class="ty">Vruta</span>::<span class="ty">MULTI_RATE</span>,
+    <span class="ty">INPUT_EVENTS</span>     = (<span class="ty">Nodes</span>::<span class="ty">CUSTOM_RATE</span> &lt;&lt; <span class="num">32</span>) | (<span class="ty">Buffers</span>::<span class="ty">WINDOW_EVENTS</span>    &lt;&lt; <span class="num">16</span>) | <span class="ty">Vruta</span>::<span class="ty">EVENT_DRIVEN</span>,
+};</code></pre>
+      <pre><code><span class="cm">// Compose arbitrary domains at runtime</span>
+<span class="kw">inline</span> <span class="ty">Domain</span> <span class="fn">compose_domain</span>(<span class="ty">Nodes::ProcessingToken</span> n, <span class="ty">Buffers::ProcessingToken</span> b, <span class="ty">Vruta::ProcessingToken</span> t) {
+    <span class="kw">return</span> <span class="kw">static_cast</span>&lt;<span class="ty">Domain</span>&gt;((<span class="kw">static_cast</span>&lt;<span class="ty">uint64_t</span>&gt;(n) &lt;&lt; <span class="num">32</span>) | (<span class="kw">static_cast</span>&lt;<span class="ty">uint64_t</span>&gt;(b) &lt;&lt; <span class="num">16</span>) | <span class="kw">static_cast</span>&lt;<span class="ty">uint64_t</span>&gt;(t));
+}
+
+<span class="cm">// Decompose back into constituents</span>
+<span class="kw">inline</span> <span class="ty">Nodes::ProcessingToken</span>  <span class="fn">get_node_token</span>(<span class="ty">Domain</span> d)   { <span class="kw">return</span> <span class="kw">static_cast</span>&lt;<span class="ty">Nodes::ProcessingToken</span>&gt;((d &gt;&gt; <span class="num">32</span>) &amp; <span class="num">0xFFFF</span>); }
+<span class="kw">inline</span> <span class="ty">Buffers::ProcessingToken</span> <span class="fn">get_buffer_token</span>(<span class="ty">Domain</span> d) { <span class="kw">return</span> <span class="kw">static_cast</span>&lt;<span class="ty">Buffers::ProcessingToken</span>&gt;((d &gt;&gt; <span class="num">16</span>) &amp; <span class="num">0xFFFF</span>); }
+<span class="kw">inline</span> <span class="ty">Vruta::ProcessingToken</span>  <span class="fn">get_task_token</span>(<span class="ty">Domain</span> d)   { <span class="kw">return</span> <span class="kw">static_cast</span>&lt;<span class="ty">Vruta::ProcessingToken</span>&gt;(d &amp; <span class="num">0xFFFF</span>); }</code></pre>
+      <p>
+        AUDIO_VISUAL_SYNC is not a special case someone built a bridge for. It
+        is a different combination of the same three tokens. Any domain the user
+        needs is one compose_domain call away.
+      </p>
+      <p class="dim">
+        "Audio" is a perceptual category. "Sample-accurate" is a scheduling
+        constraint. MayaFlux encodes the latter. Domains are arithmetic, not
+        taxonomy.
+      </p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 35 — Demo / Closing -->
+    <!-- ============================================================ -->
+    <div class="slide" data-num="40" id="s40">
+      <p><em>[Prerecorded video or live demo]</em></p>
+      <p>
+        Modal bell synthesizing audio. Point cloud rendering geometry.
+        Stochastic pattern scheduling rhythm. Fragment shader distorting a
+        texture.
+      </p>
+      <p>
+        All four simultaneous. The bell's envelope feeds a push constant in the
+        shader, i.e no bridging code. A logic node triggers a coroutine that adds
+        geometry. The coroutine is SAMPLE_ACCURATE but geometry propagates at
+        FRAME_ACCURATE.
+      </p>
+      <p class="punch">
+        Four domains. Four clocks. Four threads. One architecture.
+      </p>
+      <p class="dim">
+        The luthier's constraints do not cascade into the player's hands.
+      </p>
+    </div>
+
+    <div class="nav">
+      <button onclick="go(-1)">← Prev</button>
+      <span id="counter">1 / 36</span>
+      <button onclick="go(1)">Next →</button>
+    </div>
+
+    <script>
+      const slides = document.querySelectorAll(".slide, .section-break");
+      let cur = 0;
+      const counter = document.getElementById("counter");
+      const total = slides.length;
+
+      function update() {
+        counter.textContent = cur + 1 + " / " + total;
+      }
+
+      function go(dir) {
+        cur = Math.max(0, Math.min(total - 1, cur + dir));
+        slides[cur].scrollIntoView({ behavior: "smooth" });
+        update();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+          e.preventDefault();
+          go(1);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          go(-1);
+        }
+      });
+
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const idx = Array.from(slides).indexOf(entry.target);
+              if (idx >= 0) {
+                cur = idx;
+                update();
+              }
+            }
+          });
+        },
+        { threshold: 0.5 },
+      );
+
+      slides.forEach((s) => obs.observe(s));
+      update();
+    </script>
+  </body>
+</html>
